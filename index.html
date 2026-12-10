@@ -69,8 +69,8 @@ h1,h2{font-family:Fredoka,system-ui,sans-serif;line-height:1.05;text-wrap:balanc
 <section class="rules wrap">
   <h2>Slik funker det</h2>
   <ol>
-    <li><div><b>Velg et offer</b>Hvem i lokalet fortjener et shot? Skriv inn navnet nedenfor.</div></li>
-    <li><div><b>Betal 20 kr med Vipps</b>Lim inn meldingen med navnet. Bare shottenissen ser hvem som har betalt.</div></li>
+    <li><div><b>Velg et offer</b>Hvem i lokalet fortjener et shot? </div></li>
+    <li><div><b>Betal 20 kr med Vipps</b>Skriv navnet i meldingen. Bare shottenissen ser hvem som har betalt.</div></li>
     <li><div><b>Shottenissen leverer</b>Mottakeren får shotet sitt – med beskjed om at det er spandert av en hemmelig venn.</div></li>
     <li><div><b>Én gjetning</b>Mottakeren får gjette én gang hvem som spanderte. Riktig svar? Da må <em>giveren</em> drikke shotet i stedet!</div></li>
   </ol>
@@ -96,64 +96,40 @@ input:focus{outline:3px solid var(--gold);outline-offset:1px}
 .num{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font:700 clamp(26px,8vw,34px) Fredoka,sans-serif;letter-spacing:.02em}
 .num button{font:600 15px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .amt{font-size:15px;color:var(--muted);margin:2px 0 0}
+.steps{margin:0 0 16px;padding-left:22px;display:grid;gap:6px}
+.num{margin-bottom:4px}
 .toast{min-height:22px;font-size:14px;color:var(--muted);margin-top:8px;text-align:center}
 </style>
 <section class="order wrap">
   <div class="box">
-    <h2>Bestill et hemmelig shot</h2>
-    <form id="f">
-      <label for="who">Hvem skal få shotet?</label>
-      <input id="who" autocomplete="off" placeholder="Fornavn og etternavn, eller en beskrivelse">
-    </form>
-    <div class="msg" id="msg"><small>Meldingen du limer inn i Vipps:</small><span id="msgText">Skriv inn et navn først</span></div>
-    <button class="btn copy" id="copyBtn" type="button" disabled>Kopier meldingen</button>
-
-    <div class="pay">
-      <label>Send 20 kr med Vipps til shottenissen:</label>
-      <div class="num"><span id="phone"></span><button type="button" id="copyNum">Kopier nummer</button></div>
-      <p class="amt" id="owner"></p>
-      <a class="btn vipps" id="vippsBtn" href="#" rel="noopener">Åpne Vipps</a>
-      <div class="toast" id="toast" aria-live="polite"></div>
-    </div>
+    <h2>Spander et shot</h2>
+    <ol class="steps">
+      <li>Trykk på knappen – nummeret kopieres og Vipps åpnes.</li>
+      <li>Lim inn nummeret og send <b>20 kr</b>.</li>
+      <li>Skriv <b>navnet på den som skal få shotet</b> i meldingsfeltet.</li>
+    </ol>
+    <div class="num"><span id="phone"></span><span class="amt" id="owner"></span></div>
+    <button class="btn vipps" id="vippsBtn" type="button">Kopier nummer og åpne Vipps</button>
+    <div class="toast" id="toast" aria-live="polite"></div>
   </div>
-  <p class="note">Husk: skriv navnet i meldingsfeltet i Vipps, ellers vet ikke shottenissen hvem shotet skal til.</p>
+  <p class="note">Glemmer du navnet i meldingen, vet ikke shottenissen hvem shotet skal til.</p>
 </section>
 
 <script>
 {
-  // ---- Innstillinger ----
-  const PHONE = "930 28 873";      // Simens Vipps-nummer
-  const OWNER = "Simen";            // Navnet som vises i Vipps
-  const VIPPS_LINK = "";            // Valgfritt: lenke fra «Min QR-kode» i Vipps. Tom = åpner Vipps-appen
-
+  const PHONE = "930 28 873";
+  const OWNER = "Simen";
   const $ = id => document.getElementById(id);
-  const who = $("who"), msgText = $("msgText"), copyBtn = $("copyBtn"), toast = $("toast");
   $("phone").textContent = PHONE;
-  $("owner").textContent = "Mottaker: " + OWNER + " · Beløp: 20 kr per shot";
-  $("vippsBtn").href = VIPPS_LINK || "https://vipps.no/";
-  $("vippsBtn").addEventListener("click", e => {
-    if (!VIPPS_LINK) { e.preventDefault(); location.href = "vipps://"; setTimeout(() => say("Fikk du ikke opp Vipps? Åpne appen selv og send til nummeret over."), 1200); }
+  $("owner").textContent = "Vipps til " + OWNER;
+  const toast = $("toast");
+  function say(t) { toast.textContent = t; }
+  $("vippsBtn").addEventListener("click", async () => {
+    const raw = PHONE.replace(/\s/g, "");
+    try { await navigator.clipboard.writeText(raw); say("Nummeret er kopiert – lim det inn i Vipps."); }
+    catch (e) { say("Skriv inn nummeret " + PHONE + " i Vipps."); }
+    setTimeout(() => { location.href = "vipps://"; }, 300);
   });
-
-  const message = () => "Hemmelig shot til: " + who.value.trim();
-  try { who.value = localStorage.getItem("shottenisse-who") || ""; } catch (e) {}
-  const update = () => {
-    const v = who.value.trim();
-    msgText.textContent = v ? message() : "Skriv inn et navn først";
-    copyBtn.disabled = !v;
-    try { localStorage.setItem("shottenisse-who", who.value); } catch (e) {}
-  };
-  who.addEventListener("input", update);
-  $("f").addEventListener("submit", e => { e.preventDefault(); if (!copyBtn.disabled) copyBtn.click(); });
-  update();
-
-  function say(t) { toast.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => toast.textContent = "", 5000); }
-  async function copy(text, ok) {
-    try { await navigator.clipboard.writeText(text); say(ok); }
-    catch (e) { say("Kunne ikke kopiere – skriv det inn selv: " + text); }
-  }
-  copyBtn.addEventListener("click", () => copy(message(), "Meldingen er kopiert! Åpne Vipps og lim den inn."));
-  $("copyNum").addEventListener("click", () => copy(PHONE.replace(/\s/g, ""), "Nummeret er kopiert."));
 }
 </script>
 </body>
